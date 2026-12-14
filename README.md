@@ -1,5 +1,17 @@
 # Constructor Lab
 
+**一个本地验收账本，供软件、游戏和内容团队共用。** 先定什么叫通过，再记录每次尝试、独立复核和成本。一个包能打开，不代表学习目标达成；同一任务返工两次，也不能算两份成果。
+
+**A local evidence ledger for software, game and content teams.** Set the acceptance rules first, then record attempts, independent review and cost. A playable build is not necessarily an accepted result, and two attempts are not two deliveries.
+
+```sh
+python3 -BEsS cross_project.py
+```
+
+[从两个虚构项目上手 / Run two fictional projects](cross_project.py)：软件从失败复核到合格；游戏包已构建、尚未复核。共 3 次尝试、1 项合格；缺成本数据就显示未知。无需联网、账号或真实项目数据。
+
+## 一个视频例子 · A lesson example
+
 **交付了一份文件，还是解决了一个问题？**
 
 **Was a file produced, or was the problem solved?**
