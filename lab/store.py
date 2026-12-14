@@ -388,6 +388,7 @@ def _summarize_group(origin, phase, arm, exposure, runs, labor_rate):
     missing_categories = Counter()
     unpriced_entries = 0
     qualified = set()
+    pending_review = set()
     cash_recorded = False
     estimated = []
     for run in runs:
@@ -397,6 +398,8 @@ def _summarize_group(origin, phase, arm, exposure, runs, labor_rate):
         verdicts[verdict] += 1
         if verdict == "pass":
             qualified.add(run["task_id"])
+        elif run["evidence"]["acceptance"] == "pending":
+            pending_review.add(run["task_id"])
         seen = set()
         estimated.extend(Decimal(row["amount"]) for row in run["estimates"])
         for cost in run["costs"]:
@@ -419,6 +422,9 @@ def _summarize_group(origin, phase, arm, exposure, runs, labor_rate):
     known_total = cash + (labor_cost if labor_cost is not None else 0)
     fully_priced = not (missing_categories or unpriced_entries or unpriced_labor or states["pending"])
     enrolled = len({run["task_id"] for run in runs})
+    # Another review of an already qualified task cannot add a second delivery.
+    awaiting = pending_review - qualified
+    unit_cost = known_total / len(qualified) if fully_priced and qualified and not awaiting else None
     return {
         "origin": origin,
         "phase": phase,
@@ -429,6 +435,7 @@ def _summarize_group(origin, phase, arm, exposure, runs, labor_rate):
         "denominator": "observed tasks only",
         "review_pass_fraction_of_observed_tasks": len(qualified) / enrolled,
         "qualified_tasks": len(qualified),
+        "tasks_awaiting_qualification": len(awaiting),
         "attempt_statuses": dict(states),
         "review_verdicts": dict(verdicts),
         "minutes_by_category": {key: str(minutes[key]) if key in minutes else None for key in LABOR_CATEGORIES},
@@ -441,5 +448,5 @@ def _summarize_group(origin, phase, arm, exposure, runs, labor_rate):
         "unpriced_cash_entries": unpriced_entries,
         "unpriced_labor": unpriced_labor,
         "full_cost_usd": str(known_total) if fully_priced else None,
-        "full_cost_per_qualified_task_usd": str(known_total / len(qualified)) if fully_priced and qualified else None,
+        "full_cost_per_qualified_task_usd": str(unit_cost) if unit_cost is not None else None,
     }

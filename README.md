@@ -101,6 +101,10 @@ python3 -BEsS -m unittest discover -s tests -v
 
 The first command uses an [in-memory ledger](lab/store.py) to distinguish completion from acceptance. A fails and B passes. Look for two attempts and one qualified task. Without complete records, the cost per qualified task is `null`, not zero.
 
+**费用齐了，验收还没齐。** 假设两节课合计花了 6 美元，一节通过，另一节已完成但待审。此时 `full_cost_usd` 是 `"6"`，`tasks_awaiting_qualification` 是 1，每项合格成本仍为 `null`。第二节通过后是 3 美元；未通过则是 6 美元，失败成本也计算在内。同一任务已有合格版本，其他待审尝试仍计费，但不会再增加合格数。
+
+**All costs recorded, one review outstanding.** Two fictional lessons cost $6 in total. One passed, the other is complete but unreviewed. The total is known, but the cost per qualified lesson stays `null` until review: $3 if the second passes or $6 if it fails. `tasks_awaiting_qualification` counts distinct tasks with a completed attempt awaiting review and no pass yet. Other attempts on an already accepted task still cost money but cannot add a second delivery.
+
 ### 核对重发 · Verify a retry
 
 下面的测试独立于教学评分。事件 3 重复了事件 2，又把整份快照重发了一次。运行以下命令，验证[回执重放](lab/receipt_replay.py)不会重复记账。测试结束会自动移除本次临时目录。

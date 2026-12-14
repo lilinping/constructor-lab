@@ -80,6 +80,51 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(report["qualified_tasks"], 1)
         self.assertEqual(report["full_cost_per_qualified_task_usd"], "6")
 
+    def priced_attempt(self, task, status="completed"):
+        run = self.book.start_run(task)
+        self.book.finish_run(run, status=status, error="stopped" if status == "failed" else None)
+        for category in COST_CATEGORIES:
+            if category in LABOR_CATEGORIES:
+                self.book.log_cost(run, category=category, minutes=1 if category == "work" else 0)
+            else:
+                self.book.log_cost(run, category=category, amount=2 if category == "tool" else 0)
+        return run
+
+    def test_known_total_is_not_a_final_unit_cost_before_review(self):
+        self.review(self.priced_attempt(self.task))
+        other = self.book.add_task("lesson", "Next lesson", "Review the draft", ["timing"])
+        pending = self.priced_attempt(other)
+        report, = self.book.summary(labor_per_hour=60)
+        self.assertEqual(report["full_cost_usd"], "6")
+        self.assertEqual(report["qualified_tasks"], 1)
+        self.assertIsNone(report["full_cost_per_qualified_task_usd"])
+        self.assertEqual(report["tasks_awaiting_qualification"], 1)
+
+        self.review(pending)
+        reviewed, = self.book.summary(labor_per_hour=60)
+        self.assertEqual(reviewed["tasks_awaiting_qualification"], 0)
+        self.assertEqual(reviewed["full_cost_per_qualified_task_usd"], "3")
+
+    def test_rejected_and_failed_work_remains_in_cost(self):
+        self.review(self.priced_attempt(self.task))
+        other = self.book.add_task("lesson", "Next lesson", "Review the draft", ["timing"])
+        self.priced_attempt(other, "failed")
+        self.review(self.priced_attempt(other), passed=False)
+        report, = self.book.summary(labor_per_hour=60)
+        self.assertEqual(report["tasks_awaiting_qualification"], 0)
+        self.assertEqual(report["full_cost_per_qualified_task_usd"], "9")
+
+    def test_pending_retries_cannot_add_a_second_qualification(self):
+        self.priced_attempt(self.task)
+        self.priced_attempt(self.task)
+        self.assertEqual(self.book.summary()[0]["tasks_awaiting_qualification"], 1)
+        self.review(self.priced_attempt(self.task))
+        self.priced_attempt(self.task)
+        report, = self.book.summary(labor_per_hour=60)
+        self.assertEqual(report["tasks_awaiting_qualification"], 0)
+        self.assertEqual(report["full_cost_per_qualified_task_usd"], "12")
+        self.assertIsNone(self.book.summary()[0]["full_cost_per_qualified_task_usd"])
+
     def test_task_reference_does_not_accept_new_criteria(self):
         task = ("lesson", "Fixture", "Read the text", ["clear"])
         first = self.book.add_task(*task, external_id="R2")
