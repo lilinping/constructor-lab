@@ -1,4 +1,21 @@
-# Constructor Lab
+# Constructor Lab: an evidence ledger for AI-assisted delivery
+
+**Did the result pass, and what did it cost to get there?** Record goals, versions, attempts and review decisions in a local ledger. Teams can keep their own tools and compare results only when the acceptance standard is the same. A completed build is not necessarily an accepted delivery.
+
+| Question | What the ledger can show |
+| --- | --- |
+| Did the same request count twice? | A duplicate receipt does not become a new attempt; when two receipts conflict, hold the result for review. |
+| Is the result good enough to ship? | Separate a completed attempt from a version that passed the declared criteria. |
+| Was it cheaper? | Include failures, rework and review; missing costs or pending qualification block the comparison. |
+
+Run `python3 -BEsS cross_project.py` from the repo root. The two fictional projects show three attempts and one accepted task. Start here if you want to see the workflow without an account or production data. The examples do not measure real productivity or validate an external reviewer. This is a local evidence ledger, not an agent runner or a model.
+
+**Current progress:** the offline model, sample tasks and receipt replay are runnable. **Next:** collect comparable real cases with an independent reviewer before making savings claims.
+
+[中文示例与双语详细说明](#simplified-chinese)
+
+<a id="simplified-chinese"></a>
+## Examples and implementation guide · 双语详细说明
 
 **一个本地验收账本，供软件、游戏和内容团队共用。** 先定什么叫通过，再记录每次尝试、独立复核和成本。一个包能打开，不代表学习目标达成；同一任务返工两次，也不能算两份成果。
 
