@@ -1,5 +1,6 @@
 """Offline synthetic checks for the public in-memory ledger."""
 
+import sqlite3
 import unittest
 
 from example import A, B
@@ -63,6 +64,109 @@ class LedgerTests(unittest.TestCase):
             self.book.audit(run, **dict(fields, evidence={"seconds": 2}))
         self.assertEqual(len(self.book.run(run)["audits"]), 1)
         self.assertEqual(self.book.summary()[0]["qualified_tasks"], 0)
+
+    def observation(self, run, scope, rule, finding, ref, reviewer="simulated"):
+        self.book.audit(run, scope=scope, ref=ref, reviewer=reviewer, rule=rule, finding=finding,
+                        evidence={"schema": "artifact-check/v1", "observation": "synthetic", "decode_errors": 0})
+
+    def test_probe_coverage_separates_scopes_attempts_and_sources(self):
+        task = self.book.add_task("fixture", "Fictional clip", "Check the clip", ["decodes", "motion"])
+        run = self.book.start_run(task)
+        other = self.book.start_run(task)
+        self.book.finish_run(run, status="completed", result={"artifact_exists": True})
+        self.book.finish_run(other, status="completed")
+
+        self.observation(run, "artifact", "decodes", "verified", "r")
+        self.observation(run, "artifact", "motion", "pending", "motion", "probe")
+        self.observation(run, "delivery", "motion", "verified", "motion", "uploader")
+        self.observation(other, "artifact", "motion", "verified", "motion", "probe")
+
+        coverage = self.book.artifact_coverage(run)
+        self.assertEqual([check["state"] for check in coverage["checks"]], ["verified", "unknown"])
+        self.assertEqual(self.book.artifact_coverage(other)["checks"][0]["state"], "unknown")
+        self.assertFalse(coverage["all_verified"])
+        known, = [a for a in self.book.run(run)["audits"] if a["rule"] == "decodes"]
+        self.assertEqual(known["evidence"]["decode_errors"], 0)  # Measured zero is distinct from unknown.
+        self.assertEqual(self.book.run(run)["evidence"]["acceptance"], "pending")
+        self.assertEqual(self.book.summary()[0]["qualified_tasks"], 0)
+
+    def test_coverage_faults_stay_local_and_do_not_write(self):
+        checks = ["known", "invalid-json", "legacy", "duplicate-key", "nonfinite", "wrong-version"]
+        task = self.book.add_task("fixture", "Fictional clip", "Check the clip", checks)
+        run = self.book.start_run(task)
+        self.book.finish_run(run, status="completed")
+        for rule in checks:
+            self.observation(run, "artifact", rule, "verified", rule)
+        malformed = {
+            "invalid-json": "{",
+            "legacy": '{"frames": 42}',
+            "duplicate-key": '{"schema":"artifact-check/v1","observation":"a","observation":"b"}',
+            "nonfinite": '{"schema":"artifact-check/v1","observation":"a","frames":1e999}',
+            "wrong-version": '{"schema":"artifact-check/v2","observation":"a"}',
+        }
+        db = self.book._db  # Corrupt an in-memory fixture only, simulating historical rows.
+        with db:
+            db.executemany("UPDATE run_audits SET evidence=? WHERE run_id=? AND ref=?",
+                           [(raw, run, rule) for rule, raw in malformed.items()])
+        before = tuple(db.iterdump()), db.total_changes
+        db.execute("PRAGMA query_only=ON")
+        trace = []
+        db.set_trace_callback(trace.append)
+        try:
+            state = self.book.artifact_coverage(run)
+        finally:
+            db.set_trace_callback(None)
+        self.assertEqual([c["state"] for c in state["checks"]], ["verified"] + ["unknown"] * len(malformed))
+        self.assertEqual([c["unsupported_receipts"] for c in state["checks"]], [0] + [1] * len(malformed))
+        self.assertFalse(state["all_verified"])
+        self.assertTrue(trace and all(sql.lstrip().upper().startswith("SELECT ") for sql in trace))
+        self.assertEqual((tuple(db.iterdump()), db.total_changes), before)
+
+    def test_coverage_does_not_conceal_unreadable_sources(self):
+        run = self.attempt()
+        self.assertEqual(self.book.artifact_coverage(run)["checks"][0]["state"], "unknown")
+        self.observation(run, "artifact", "timing", "pending", "cannot-access")
+        self.assertEqual(self.book.artifact_coverage(run)["checks"][0]["state"], "unknown")
+        db = self.book._db
+        db.set_authorizer(lambda action, arg1, *_: sqlite3.SQLITE_DENY
+                          if action == sqlite3.SQLITE_READ and arg1 == "run_audits" else sqlite3.SQLITE_OK)
+        try:
+            with self.assertRaises(sqlite3.DatabaseError):
+                self.book.artifact_coverage(run)
+        finally:
+            db.set_authorizer(None)
+        self.assertEqual(self.book.summary()[0]["qualified_tasks"], 0)
+
+    def test_coverage_never_counts_checks_as_qualified_tasks(self):
+        run = self.attempt()
+        self.observation(run, "artifact", "timing", "verified", "1", "first-reviewer")
+        self.observation(run, "artifact", "timing", "verified", "1", "first-reviewer")
+        self.assertTrue(self.book.artifact_coverage(run)["all_verified"])
+        self.assertEqual(self.book.summary()[0]["qualified_tasks"], 0)
+
+        self.observation(run, "artifact", "timing", "failed", "2", "second-reviewer")
+        check, = self.book.artifact_coverage(run)["checks"]
+        self.assertEqual((check["state"], check["findings"]), ("unknown", ["failed", "verified"]))
+        other = self.attempt()
+        self.observation(other, "artifact", "timing", "failed", "1")
+        self.assertEqual(self.book.artifact_coverage(other)["checks"][0]["state"], "failed")
+
+        for finding in ("false", True, 0, None, {"state": "verified"}):
+            with self.subTest(finding=finding), self.assertRaises(ValueError):
+                self.observation(run, "artifact", "timing", finding, "bad")
+        with self.assertRaisesRegex(ValueError, "cannot be stored as JSON"):
+            self.book.audit(run, scope="artifact", ref="bad", reviewer="simulated", rule="timing",
+                            finding="verified", evidence={"frames": float("nan")})
+        self.assertEqual(len(self.book.run(run)["audits"]), 2)
+        self.assertEqual(self.book.summary()[0]["qualified_tasks"], 0)
+
+    def test_duplicate_criterion_names_cannot_share_a_single_positive_observation(self):
+        task = self.book.add_task("fixture", "Ambiguous rubric", "Two criteria", ["timing", "timing"])
+        run = self.book.start_run(task)
+        self.book.finish_run(run, status="completed")
+        self.observation(run, "artifact", "timing", "verified", "1")
+        self.assertEqual([c["state"] for c in self.book.artifact_coverage(run)["checks"]],
+                         ["unknown", "unknown"])
 
     def test_all_attempts_count_but_the_lesson_counts_once(self):
         # Deliberately invented units for arithmetic, not a real price schedule.

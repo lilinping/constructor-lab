@@ -160,6 +160,29 @@ A request ID binds to the same bytes. Conflicting outcomes for a claim are marke
 - [成本检查 / Cost checks](tests/test_ledger.py) · 用 `log_cost` 记录每次投入，`summary` 累加所有尝试，同一任务只计一次合格。示例测试中的数字全为虚构。Record each attempt. Summaries include rework without counting a lesson twice. Test values are fictional.
 - [回执事务 / Receipt transactions](lab/longitudinal.py) · [并发、重试与冲突测试 / Concurrency, retry and conflict tests](tests/test_receipt_replay.py)。重放只接收合成事件和专用临时目录。Use synthetic events and a dedicated scratch directory only.
 
+### Mixed evidence is not a verdict · 部分有证据，不等于已验收
+
+Use `store.artifact_coverage(run_id)` to read one attempted version against its declared rules.
+If a fictional clip decodes but the reviewer cannot judge its motion, the states are `verified, unknown`
+even if delivery succeeded. The query combines `artifact` receipts for the exact rule in that attempt,
+not delivery receipts or other versions. It expects explicitly versioned evidence, for example
+`{"schema": "artifact-check/v1", "observation": "20 frames decoded", "frames": 20}`.
+Known measurements remain on their original receipts. Missing, pending, conflicting, malformed or legacy
+unversioned evidence stays unknown for the affected rule. The attempt ID binds the version; a namesake
+rule or receipt from another attempt or scope does not supply evidence. Conflicts between artifact
+sources in one attempt remain unknown. The view neither authenticates sources nor acquires permissions.
+If an observation could not be made, record it as pending; a database read failure raises an error.
+Even `all_verified=True` cannot qualify a task; independent review still uses Boolean checks.
+
+一段片子能播放、文件也已送达，不代表运动连贯。查询仅看该版本同名判据的成片证据，保留已验证项；
+缺失、未定、矛盾、损坏或缺版本的旧回执只让对应项保持未知。原回执和测量值不改写，
+送达不能替代成片证据，同名来源冲突不合并为通过；无权观察则待核，数据库读失败会报错。查询不改变复核结果。
+以下合成测试不读取真实素材，不联网：
+
+```sh
+python3 -BEsS -m unittest discover -s tests -p test_ledger.py -v
+```
+
 ## 验证进度 · What has been checked
 
 - **已离线复核 / Checked offline**：已复跑上面的虚构示例，验证 5 秒边界、重复回执和矛盾待核。The fictional walkthrough was rerun to check the five-second threshold, duplicate receipts and contradictory reports.

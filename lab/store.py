@@ -301,6 +301,42 @@ class Store(AbstractContextManager):
             self._db.execute("INSERT INTO run_audits(run_id,scope,ref,reviewer,rule,finding,evidence) "
                              "VALUES(?,?,?,?,?,?,?)", (run_id, *values))
 
+    def artifact_coverage(self, run_id):
+        """Read scoped, versioned synthetic artifact evidence; never issue a verdict."""
+        task_id = self._one("runs", run_id)["task_id"]
+        rules = json.loads(self._one("tasks", task_id)["criteria"])
+        if rules != _text_list(rules, "criteria", 20, 500):
+            raise ValueError("malformed declared criteria")
+        counts = Counter(rules)
+        findings_by_rule = {rule: set() for rule in rules}
+        unsupported = Counter()
+        for row in self._db.execute(
+            "SELECT rule, finding, evidence FROM run_audits WHERE run_id=? AND scope='artifact'", (run_id,)
+        ):
+            rule, finding, raw = row
+            if rule not in findings_by_rule:
+                continue
+            try:
+                evidence = json.loads(raw, object_pairs_hook=_unique_json_object)
+                _json(evidence)  # Reject non-finite numbers, including in extra measurements.
+                if not isinstance(evidence, dict) or evidence.get("schema") != "artifact-check/v1":
+                    raise ValueError("unversioned artifact evidence")
+                _text(evidence.get("observation"), "artifact observation", 3000)
+                _choice(finding, ("verified", "pending", "failed"), "finding")
+            except (TypeError, ValueError, RecursionError):
+                unsupported[rule] += 1
+                continue
+            findings_by_rule[rule].add(finding)
+        checks = []
+        for rule in rules:
+            findings = sorted(findings_by_rule[rule])
+            state = "unknown"
+            if counts[rule] == 1 and not unsupported[rule] and findings in (["verified"], ["failed"]):
+                state = findings[0]
+            checks.append({"rule": rule, "state": state, "findings": findings,
+                           "unsupported_receipts": unsupported[rule]})
+        return {"checks": checks, "all_verified": all(c["state"] == "verified" for c in checks)}
+
     def log_cost(self, run_id, *, category, minutes=0, amount=None, note="", provider=None, capability=None):
         _choice(category, COST_CATEGORIES, "cost category")
         minutes = _number(minutes, "minutes")
