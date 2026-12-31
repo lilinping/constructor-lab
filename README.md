@@ -6,7 +6,7 @@
 
 **The public version shows how many more tasks in the same batch passed after a change in method and whether the change paid off once rework and review were included.** Developers and independent reviewers can compare the number of accepted tasks and the cost per accepted result in an offline Python ledger. Incomplete costs stay unknown.
 
-In a local replay, [Video Skill Studio](https://video.morain.xin/) misclassified fewer single-film requests as batch jobs after a rule change. In the [Codex Doctor](https://github.com/lilinping/codex-latency-doctor) comparison, sending only the change reduced uncached input tokens when the original instructions were still in context. Neither result establishes that a weaker model has matched a stronger one.
+In a local replay of seven briefs, [Video Skill Studio](https://video.morain.xin/) misclassified **2/6** single-film requests as batch jobs before a rule change and **0/6** after. Both versions recognized the batch request. [Codex Doctor](https://github.com/lilinping/codex-latency-doctor) compared resending the full brief with sending only the change. Each method passed review on **4/4** tasks. With the rules still in context, sending only the change cut uncached input per accepted delivery (initial turn plus follow-up) by **5.69%** and **5.97%** in two batches. Actual charges were unknown. Neither test shows that a weaker model matched a stronger one.
 
 [简体中文](README.zh-CN.md) · [Compare two projects](cross_project.py) · [Python ledger](lab/store.py) · [CLI](lab/__main__.py) · [MIT license](LICENSE) · [See the results](#what-changed-in-two-projects)
 
