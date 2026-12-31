@@ -2,9 +2,13 @@
 
 # Constructor Lab
 
-**Constructor Lab helps developers turn project requirements, available tools and lessons from past failures into a plan a weaker model can follow.** The goal is to help the same model miss fewer requirements, avoid repeating mistakes and deliver work closer to a stronger model’s standard on the same project.
+**Constructor Lab aims to narrow the quality gap between weaker and stronger models on the same project by helping the weaker model follow project rules, miss fewer steps and avoid repeating mistakes.** The research version turns the team’s existing methods, tools and past fixes into a plan that tells the model which constraints matter, when to use each tool and what to recheck after a fix.
 
-[Video Skill Studio](https://video.morain.xin/) · [Codex Doctor](https://github.com/lilinping/codex-latency-doctor) · [简体中文](README.zh-CN.md) · [Compare two projects](cross_project.py) · [Python ledger](lab/store.py) · [CLI](lab/__main__.py) · [MIT license](LICENSE) · [See the results](#what-changed-in-two-projects)
+**The public version shows how many more tasks in the same batch passed after a change in method and whether the change paid off once rework and review were included.** Developers and independent reviewers can compare the number of accepted tasks and the cost per accepted result in an offline Python ledger. Incomplete costs stay unknown.
+
+In a local replay, [Video Skill Studio](https://video.morain.xin/) misclassified fewer single-film requests as batch jobs after a rule change. In the [Codex Doctor](https://github.com/lilinping/codex-latency-doctor) comparison, sending only the change reduced uncached input tokens when the original instructions were still in context. Neither result establishes that a weaker model has matched a stronger one.
+
+[简体中文](README.zh-CN.md) · [Compare two projects](cross_project.py) · [Python ledger](lab/store.py) · [CLI](lab/__main__.py) · [MIT license](LICENSE) · [See the results](#what-changed-in-two-projects)
 
 ## What the constructor gives the model
 
@@ -17,18 +21,16 @@ The research version uses project context supplied by the developer to support f
 
 ### What you can use today
 
-The public repository provides an offline Python ledger for developers and independent reviewers to compare versions, acceptance decisions and full costs after retries. Planning, method selection and analysis of method use are research-only. People run project tools and approve method changes. We have yet to show that a weaker model can match a stronger one.
+Only the research version builds plans, selects methods and tracks whether the executor followed the recommendation. People run the project tools and approve method changes.
 
 ## What changed in two projects?
-
-The two projects tested different parts of the approach. The Studio replay checked a routing rule. Doctor helped decide how much of a request to repeat.
 
 | Project | Decision | Observed result |
 | --- | --- | --- |
 | [Video Skill Studio](https://video.morain.xin/) | Could the [intake workflow](https://github.com/lilinping/auto-video-website) recognize a request to avoid batch work? | In a local replay of seven briefs, a rule change cut single-film mistakes from **2/6 to 0/6**. Both versions classified the batch request correctly. |
 | [Codex Doctor](https://github.com/lilinping/codex-latency-doctor) | [Dec 30 comparison](https://github.com/lilinping/codex-latency-doctor/blob/main/GUIDE.md#measurements) of a full brief versus an update. | Over 16 turns, each method passed **4/4** deliveries. Sending only the change cut uncached input by **5.69%** and **5.97%** in two batches. |
 
-The Studio result belongs to the local rule replay. It does not establish that a model used the proposed method or that the live site changed. Neither project measured a change in model quality.
+The Studio replay does not establish that a model used the proposed method or that the live site changed.
 
 ### How the Codex Doctor comparison was measured
 
