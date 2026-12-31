@@ -2,26 +2,33 @@
 
 # Constructor Lab
 
-**We built Constructor Lab to find out whether a smaller model can approach a stronger model’s results on similar tasks with better planning, tools and review.** A cheaper call can mean more rework. Developers need to compare the full cost of delivering work to the same standard.
+**Constructor Lab helps developers turn project requirements, available tools and lessons from past failures into a plan a weaker model can follow.** The goal is to help the same model miss fewer requirements, avoid repeating mistakes and deliver work closer to a stronger model’s standard on the same project.
 
-**Today, this offline Python tool compares pass rates and cost per accepted result.** Run both methods on the same tasks with your own tools. Lab matches reviews to the exact versions tested and counts failed attempts and retries. Incomplete costs stay unknown.
+[Video Skill Studio](https://video.morain.xin/) · [Codex Doctor](https://github.com/lilinping/codex-latency-doctor) · [简体中文](README.zh-CN.md) · [Compare two projects](cross_project.py) · [Python ledger](lab/store.py) · [CLI](lab/__main__.py) · [MIT license](LICENSE) · [See the results](#what-changed-in-two-projects)
 
-[简体中文](README.zh-CN.md) · [Compare two projects](cross_project.py) · [Python ledger](lab/store.py) · [CLI](lab/__main__.py) · [MIT license](LICENSE) · [See the results](#what-changed-in-two-projects)
+## What the constructor gives the model
+
+The research version uses project context supplied by the developer to support four steps.
+
+- **Break down the task.** List inputs, constraints and deliverables. Identify the evidence needed for each acceptance criterion.
+- **Choose tools and methods.** Match and combine methods by capability, identify the tools the executor needs and fall back to a fixed workflow when nothing fits.
+- **Locate mistakes.** Match failed checks to the exact output version so the next attempt can target the failed step and repeat the relevant checks.
+- **Reuse what worked.** Track which methods were recommended and which were used. Keep versions and failure cases so teams can test a method on fresh tasks or revert it.
+
+### What you can use today
+
+The public repository provides an offline Python ledger for developers and independent reviewers to compare versions, acceptance decisions and full costs after retries. Planning, method selection and analysis of method use are research-only. People run project tools and approve method changes. We have yet to show that a weaker model can match a stronger one.
 
 ## What changed in two projects?
 
-| Project | What Lab compared | Result on the same tasks |
+The two projects tested different parts of the approach. The Studio replay checked a routing rule. Doctor helped decide how much of a request to repeat.
+
+| Project | Decision | Observed result |
 | --- | --- | --- |
 | [Video Skill Studio](https://video.morain.xin/) | Could the [intake workflow](https://github.com/lilinping/auto-video-website) recognize a request to avoid batch work? | In a local replay of seven briefs, a rule change cut single-film mistakes from **2/6 to 0/6**. Both versions classified the batch request correctly. |
 | [Codex Doctor](https://github.com/lilinping/codex-latency-doctor) | [Dec 30 comparison](https://github.com/lilinping/codex-latency-doctor/blob/main/GUIDE.md#measurements) of a full brief versus an update. | Over 16 turns, each method passed **4/4** deliveries. Sending only the change cut uncached input by **5.69%** and **5.97%** in two batches. |
 
-These comparisons tested a classification rule and an input strategy. Measuring whether a smaller model closes the quality gap or lowers actual charges requires a separate head-to-head study.
-
-| What you need to know | How Lab helps |
-| --- | --- |
-| Which workflow delivered better work? | Give both workflows the same tasks. Have an independent reviewer check each version against the same rules, then compare the share of tasks that passed. |
-| Are the savings real after retries? | Include failed attempts, rework and review in the cost of each accepted result. Missing costs stay unknown. |
-| Did a task pass twice or did someone resend the same review? | Count an accepted task once. Flag conflicting reviews for a decision. |
+The Studio result belongs to the local rule replay. It does not establish that a model used the proposed method or that the live site changed. Neither project measured a change in model quality.
 
 ### How the Codex Doctor comparison was measured
 
@@ -36,13 +43,19 @@ With the original rules still in context, sending just the change used less unca
 
 ## Try the ledger
 
+| What you need to know | How Lab helps |
+| --- | --- |
+| Which workflow delivered better work? | Give both workflows the same tasks. Have an independent reviewer check each version against the same rules, then compare the share of tasks that passed. |
+| Are the savings real after retries? | Include failed attempts, rework and review in the cost of each accepted result. Missing costs stay unknown. |
+| Did a task pass twice or did someone resend the same review? | Count an accepted task once. Flag conflicting reviews for a decision. |
+
 Run the [cross-project check](cross_project.py) from the repository root with Python 3.9 or later. It uses only the standard library.
 
 ```sh
 python3 -BEsS cross_project.py
 ```
 
-The included test data checks the calculation. The last line should contain `3 attempts, 1 qualified task, cost per qualified task: unknown`.
+The example uses fictional records. A software fix passes on the second attempt. A game build finishes but still awaits review. The last line should contain `3 attempts, 1 qualified task, cost per qualified task: unknown`.
 
 ## Apply it to another project
 
@@ -62,7 +75,14 @@ Use `store.artifact_coverage(run_id)` to check each requirement against the vers
 
 ## A question for a controlled study
 
-Fix the tasks, tools, budget, retry limit and acceptable quality gap up front. Run both models with the usual method, then give the smaller model a second run with the improved method. Hide the method and model from reviewers. Compare pass rates over all assigned tasks and cost per accepted result. Report failures, unstarted tasks and pending reviews separately.
+The primary comparison is the same model on the same tasks with and without the method. The stronger model provides a reference point.
+
+1. Freeze a fresh set of requests from one project, the starting version, acceptance rules, tools, budget, retry limit and acceptable quality gap. Start each run from a clean copy.
+2. Give the same model each task twice in separate sessions. Use its usual approach in one and add the method in the other. Save first attempts, revisions and evidence of actual method use. Run a stronger model on the same tasks with its usual approach as a reference.
+3. Hide the model and method from independent reviewers. Count tasks that changed from fail to pass **and** those that went the other way. Divide accepted tasks by all assigned tasks in each group. Show failures, budget stops, unstarted tasks and pending reviews separately.
+4. Compare the quality gap to the reference before and after adding the method, alongside full cost per accepted result. To test a revised method library, keep the planner fixed and use another set of unseen tasks.
+
+We do not yet have paired results with verified method use, equal budgets and independent acceptance that establish a smaller gap or lower actual charges.
 
 ## Citation
 
