@@ -2,21 +2,34 @@
 
 # Constructor Lab
 
-**Constructor Lab compares AI workflows by the quality and cost of the work they deliver.** Can a less expensive model match a stronger one with better instructions, tools and feedback? The lab gives you a way to test that question on the same tasks.
+**Constructor Lab compares the quality and cost of two ways to complete the same tasks.** You run the tasks with your own tools. Lab records every attempt, matches the reviewer’s decision to the right version and calculates what each accepted result cost, including failed attempts. It runs offline in Python.
+
+We used it to check whether [Video Skill Studio](https://video.morain.xin/) stopped recommending batch production for single videos, and whether [Codex Doctor](https://github.com/lilinping/codex-latency-doctor) could cut repeated input without losing correct answers. [See the results](#what-changed-in-two-projects).
 
 [简体中文](README.zh-CN.md) · [Run a lesson example](example.py) · [Compare two projects](cross_project.py) · [Python ledger](lab/store.py) · [CLI](lab/__main__.py) · [MIT license](LICENSE)
 
 | What you need to know | How Lab helps |
 | --- | --- |
-| Did the new method improve quality? | Record each attempt and independent review against the same acceptance criteria. Compare how many tasks passed. |
+| Which workflow delivered better work? | Give both workflows the same tasks. Have an independent reviewer check each version against the same rules, then compare the share of tasks that passed. |
 | Are the savings real after retries? | Include failed attempts, rework and review in the cost of each accepted result. Missing costs stay unknown. |
 | Did a task pass twice or did someone resend the same review? | Count an accepted task once. Flag conflicting reviews for a decision. |
 
-The included examples use fictional records. A controlled comparison between models is still open.
+## What changed in two projects?
+
+**Video Skill Studio.** In a local test of the [studio’s intake workflow](https://github.com/lilinping/auto-video-website), a brief asking for a single coffee ad explicitly ruled out batch work. The system still suggested the batch service. We used Lab to compare the same seven briefs before and after a reviewer added a rule for negation. The wrong service was suggested for **2/6 single-video briefs before the fix and 0/6 after**. The one batch request went to the right service both times. This measured routing on those seven inputs. Sales and model quality were outside the test.
+
+**Codex Doctor.** Should a developer resend a whole brief if only the number of records to check changes? We used Lab to score [Doctor’s Dec 30 comparison](https://github.com/lilinping/codex-latency-doctor/blob/main/GUIDE.md#measurements). Each delivery included an initial request to check six records and a follow-up narrowing the scope to five. Across 16 turns, both methods passed **4/4 deliveries**. Each cell below is the mean for two accepted deliveries, counting both turns.
+
+| Uncached input tokens per accepted delivery | Resend the brief | Send just the change | Reduction |
+| --- | ---: | ---: | ---: |
+| First batch | 3,981.5 | 3,755 | 5.69% |
+| Repeat | 3,935 | 3,700 | 5.97% |
+
+With the original rules still in context, sending just the change used less uncached input. It was faster in two of four pairs and slower in the other two. Charges were unavailable. If the rules are missing, send the full brief.
 
 ## When does a lesson count?
 
-In one real classroom handoff, the teacher and student views agreed on all 18 fields. That confirmed the handoff. There was no independent evidence of learning. Replaying the anonymized result with learning as the goal left **one task awaiting review**. Counting a completed run as a pass would have credited it too soon.
+In one classroom handoff, the teacher and student views matched on all 18 fields. That answered “Did both sides receive the same material?” To test “Did the learner understand it?” we replayed the anonymized result with that goal in the ledger. There was no independent evidence of learning, so **one task stayed open for review**. Counting a finished run as a pass would have credited it too soon.
 
 [See the lesson demo and output](#review-a-lesson) · [Open the scoring code](example.py#L22-L39)
 
@@ -68,15 +81,17 @@ python3 -BEsS -m unittest discover -s tests -p test_ledger.py -v
 
 ### When is a cost comparison valid?
 
-Compare tasks held to the same criteria. Count failures, rework, review, supervision and maintenance. A task can qualify only once, even when more than one attempt passes. Missing cost data leaves `full_cost_per_qualified_task_usd` at `null`.
+Use the same acceptance criteria for both workflows. Add up the cost of **all attempts**, including failed work, retries, supervision, review and maintenance. Divide by the number of **distinct tasks accepted**. Two passing edits of one lesson still count as one delivery.
 
-Suppose two lessons cost $6 in total. One passed and one is awaiting review. The second decision determines the denominator. If both pass, each qualified lesson costs $3. If only one passes, it costs $6. Until then, `tasks_awaiting_qualification` includes the second lesson and the unit cost stays unknown.
+Record model and tool charges separately from estimates. Supply a labor rate for recorded time. If a cost category or price is missing, a run is pending, no task has passed or a pending review could change the accepted count, `full_cost_per_qualified_task_usd` stays `null`.
+
+Suppose two lessons cost $6 in total. One passed and one is awaiting review. If both pass, each accepted lesson costs $3. If only one passes, it costs $6. Until the reviewer decides, the second lesson appears in `tasks_awaiting_qualification` and the unit cost stays unknown.
 
 ## Apply it to another project
 
 1. Define the goal and ordered criteria with [`Store.add_task`](lab/store.py). Give each attempt its own `start_run` and `finish_run` record. Preserve the exact artifact version and the failed attempts.
 2. Record effort with `log_cost`. Ask a separate reviewer to check each rule in order with `review`. The ledger stores the named reviewer and basis for the decision. Identity verification remains the team's responsibility.
-3. Read `summary` for attempts, qualified tasks and missing cost categories. Decide whether the method is worth repeating only after comparable tasks have been reviewed.
+3. Read `summary` for attempts, accepted tasks and missing costs. Its pass rate covers only tasks with a recorded run. Keep the original assignment list so you can also report tasks that never ran. Compare workflows only after applying the same review rules.
 
 ### What the artifact proves
 
@@ -86,7 +101,7 @@ Suppose two lessons cost $6 in total. One passed and one is awaiting review. The
 {"schema": "artifact-check/v1", "observation": "20 frames decoded", "frames": 20}
 ```
 
-Delivery receipts, other versions and similarly named rules cannot fill that gap. Missing, pending, malformed, conflicting or unversioned evidence leaves the affected rule unknown. The original measurements stay on their receipts. A database read failure raises an error. Even `all_verified=True` still requires an independent review using Boolean checks.
+A receipt showing that the file arrived says nothing about motion. Evidence must match the version and the exact rule. Missing, pending, malformed, conflicting or unversioned evidence leaves that rule unknown. Receipts retain the original measurements. Database read errors are raised explicitly. Even when `all_verified=True`, an independent reviewer must still mark each criterion true or false.
 
 ### Verify a retry
 
@@ -125,7 +140,11 @@ Run the complete suite on a supported system with `python3 -BEsS -m unittest dis
 
 ## A question for a controlled study
 
-**Can a better way of working help an ordinary model close the gap with a stronger model on the same task?** Give both models the same lesson footage, tools and budget. Allow learners at least five seconds to answer. First run both models with the usual workflow. Then ask the ordinary model to make a checklist, inspect its cut and revise it within the same budget. Have reviewers score every cut against the same rules without knowing its source. Compare the gap in pass rates across tasks before and after the change, along with the full cost per accepted delivery.
+Can a less expensive model get close to a stronger model’s work if you change how it tackles the task? This question motivated Constructor Lab. Here is how to test it on video lessons.
+
+1. **Fix the comparison before editing.** Choose the same lessons, footage, tools, budget and retry limit for each workflow. Agree on the quality gap you would accept. Require playback to the end, accurate captions and at least five seconds to answer.
+2. **Change one thing.** Run the usual workflow with both models. Give the ordinary model a separate run on the same tasks with a checklist, a timing check and a chance to revise within the same budget.
+3. **Review the cuts blind.** Hide the model and workflow from reviewers. For each workflow, count each accepted lesson once and divide by all assigned lessons. Report failures, unstarted tasks and pending reviews separately. Compare each ordinary-model pass rate with the stronger model’s rate, then compare full cost per accepted lesson.
 
 The examples use scripted reviews. A model comparison and real-world cost measurements are still pending.
 
