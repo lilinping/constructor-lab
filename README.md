@@ -2,11 +2,17 @@
 
 # Constructor Lab
 
-[简体中文](README.zh-CN.md) · [Python ledger](lab/store.py) · [CLI](lab/__main__.py) · [MIT license](LICENSE)
+**Constructor Lab compares AI workflows by the quality and cost of the work they deliver.** Can a less expensive model match a stronger one with better instructions, tools and feedback? The lab gives you a way to test that question on the same tasks.
 
-**Did the second edit pass, or did someone just resend a review?** If you review AI-assisted work, a copied receipt can make one delivery look like two. Constructor Lab keeps the attempts, review decisions and costs in a local Python ledger. It counts each accepted task once.
+[简体中文](README.zh-CN.md) · [Run a lesson example](example.py) · [Compare two projects](cross_project.py) · [Python ledger](lab/store.py) · [CLI](lab/__main__.py) · [MIT license](LICENSE)
 
-Try a lesson with two edits. The student gets three seconds to think in A and six in B. Only B meets the five-second rule. Receiving B’s review twice still gives **3 receipts, 2 attempts and 1 accepted lesson**. Make those two reports disagree and B goes on hold. The accepted count falls to **0**.
+| What you need to know | How Lab helps |
+| --- | --- |
+| Did the new method improve quality? | Record each attempt and independent review against the same acceptance criteria. Compare how many tasks passed. |
+| Are the savings real after retries? | Include failed attempts, rework and review in the cost of each accepted result. Missing costs stay unknown. |
+| Did a task pass twice or did someone resend the same review? | Count an accepted task once. Flag conflicting reviews for a decision. |
+
+The included examples use fictional records. A controlled comparison between models is still open.
 
 ## Review a lesson
 
