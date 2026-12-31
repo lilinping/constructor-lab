@@ -1,6 +1,9 @@
 """Offline synthetic checks for the public in-memory ledger."""
 
+from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 import unittest
 
 from example import A, B
@@ -26,6 +29,18 @@ class LedgerTests(unittest.TestCase):
     def review(self, run, passed=True):
         return self.book.review(run, verdict="pass" if passed else "fail",
                                 checks=[passed], reviewer="reviewer", note="fixture")
+
+    def test_standalone_duplicate_and_conflict(self):
+        script = Path(__file__).resolve().parents[1] / "example.py"
+        for extra, qualified in (([], 1), (["--conflict"], 0)):
+            with self.subTest(arguments=extra):
+                output = subprocess.check_output(
+                    [sys.executable, "-IBS", "-X", "utf8", str(script), *extra], encoding="utf-8",
+                )
+                self.assertIn("receipts: 3", output)
+                self.assertIn("attempts: 2", output)
+                self.assertIn(f"accepted lessons: {qualified}", output)
+                self.assertEqual("HOLD" in output, bool(extra))
 
     def test_duplicate_does_not_create_an_attempt(self):
         seen = lesson((B, A, B))
@@ -134,7 +149,8 @@ class LedgerTests(unittest.TestCase):
             with self.assertRaises(sqlite3.DatabaseError):
                 self.book.artifact_coverage(run)
         finally:
-            db.set_authorizer(None)
+            # Before Python 3.11, None leaves an unusable callback on this test connection.
+            db.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
         self.assertEqual(self.book.summary()[0]["qualified_tasks"], 0)
 
     def test_coverage_never_counts_checks_as_qualified_tasks(self):

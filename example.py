@@ -54,4 +54,9 @@ def show(inbox):
 
 
 if __name__ == "__main__":
-    show(INBOX)
+    from argparse import ArgumentParser
+
+    cli = ArgumentParser(description="Compare fictional reviews of the same lesson.")
+    cli.add_argument("--conflict", action="store_true", help="Make the two reports for B disagree.")
+    args = cli.parse_args()
+    show((A, B, B._replace(answer_second=10)) if args.conflict else INBOX)

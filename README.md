@@ -4,11 +4,9 @@
 
 [简体中文](README.zh-CN.md) · [Python ledger](lab/store.py) · [CLI](lab/__main__.py) · [MIT license](LICENSE)
 
-**Can a better way of working help an ordinary model close the gap with a stronger model on the same task?** Give both models the same lesson footage, tools and budget. Allow learners at least five seconds to answer. First run both models with the usual workflow. Then ask the ordinary model to make a checklist, inspect its cut and revise it within the same budget. Have reviewers score every cut against the same rules without knowing its source. Compare the gap in pass rates across tasks before and after the change, along with the full cost per accepted delivery.
+**Did the second edit pass, or did someone just resend a review?** If you review AI-assisted work, a copied receipt can make one delivery look like two. Constructor Lab keeps the attempts, review decisions and costs in a local Python ledger. It counts each accepted task once.
 
-This repository contains a local Python ledger, examples and tests. Supply versions, review decisions and costs to count attempts, identify accepted tasks and see which evidence is missing. The examples use fictional records. No model comparison has established a smaller gap or a cost saving here.
-
-**Why keep retries?** The first edit fails, the second passes and a copy of the second review arrives again. The ledger counts **two attempts and one accepted lesson**. Both edits contribute to the cost.
+Try a lesson with two edits. The student gets three seconds to think in A and six in B. Only B meets the five-second rule. Receiving B’s review twice still gives **3 receipts, 2 attempts and 1 accepted lesson**. Make those two reports disagree and B goes on hold. The accepted count falls to **0**.
 
 ## Review a lesson
 
@@ -16,9 +14,10 @@ Save [example.py](example.py) and run it with Python 3.9 or later. It needs only
 
 ```sh
 python3 -IBS example.py
+python3 -IBS example.py --conflict
 ```
 
-The lesson must play to the end, show the correct captions and leave **at least five seconds** for an answer. The full question appears at second 8. Edit A reveals the answer at second 11 and B at second 14. Both meet the first two checks.
+The first command prints the result below. The lesson must play to the end, show the correct captions and leave **at least five seconds** for an answer. The full question appears at second 8. Edit A reveals the answer at second 11 and B at second 14. Both meet the first two checks.
 
 ```text
 A: 3s | 2/3
@@ -28,7 +27,7 @@ B: 6s | 3/3
 合格交付 / accepted lessons: 1
 ```
 
-Try changing `INBOX = (A, B, B)` in a copy to `INBOX = (A, B, B._replace(answer_second=10))`. The two reports for B now disagree. The script prints `HOLD` and the accepted count falls to zero pending review. The example scores supplied observations. It cannot inspect a video or demonstrate that anyone learned more.
+The second command changes only the last receipt. It places B’s answer at second 10 instead of second 14. Look for `B: 待核 / HOLD` and `accepted lessons: 0`. The attempt count stays at two. The example scores supplied observations. It cannot inspect a video or measure learning.
 
 ## Try the ledger
 
@@ -102,6 +101,12 @@ Expect `1 [3] False`. Event 3 repeats event 2. Reusing a request ID requires ide
 </details>
 
 Run the complete suite on a supported system with `python3 -BEsS -m unittest discover -s tests -v`. Examples use scripted reviews and synthetic data. Live productivity and cost savings remain unmeasured.
+
+## A question for a controlled study
+
+**Can a better way of working help an ordinary model close the gap with a stronger model on the same task?** Give both models the same lesson footage, tools and budget. Allow learners at least five seconds to answer. First run both models with the usual workflow. Then ask the ordinary model to make a checklist, inspect its cut and revise it within the same budget. Have reviewers score every cut against the same rules without knowing its source. Compare the gap in pass rates across tasks before and after the change, along with the full cost per accepted delivery.
+
+The examples use scripted reviews. A model comparison and real-world cost measurements are still pending.
 
 ## Citation
 
