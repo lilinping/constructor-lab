@@ -14,6 +14,21 @@
 
 The included examples use fictional records. A controlled comparison between models is still open.
 
+## When does a lesson count?
+
+In one real classroom handoff, the teacher and student views agreed on all 18 fields. That confirmed the handoff. There was no independent evidence of learning. Replaying the anonymized result with learning as the goal left **one task awaiting review**. Counting a completed run as a pass would have credited it too soon.
+
+[See the lesson demo and output](#review-a-lesson) · [Open the scoring code](example.py#L22-L39)
+
+The demo uses fictional receipts for two edits of one lesson. Both columns use the same five-second rule.
+
+| What arrives | Count every passing receipt | Count accepted lessons with Lab |
+| --- | ---: | ---: |
+| The same passing review arrives twice | 2 | 1 |
+| The second review contradicts the first | 1 | 0 (on hold) |
+
+This catches one duplicate in the first case and prevents one premature pass in the second. Neither comparison measures student progress or model performance.
+
 ## Review a lesson
 
 Save [example.py](example.py) and run it with Python 3.9 or later. It needs only the standard library and uses fictional review data.
